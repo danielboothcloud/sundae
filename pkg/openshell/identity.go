@@ -17,8 +17,9 @@ import (
 // checkout's own repository config, never in the sandbox user's: git's
 // .git/config (git -C <checkout> config user.name/user.email), and for jj
 // and colocated repositories jj's repo-level config (jj config set --repo,
-// which jj keeps per repository). ~/.gitconfig and the jj user config stay
-// the user's.
+// which jj keeps per repository, under the config directory of the
+// sandbox's login shells: see loginConfigEnv). ~/.gitconfig and the jj user
+// config stay the user's.
 //
 // It is set on every start and attach, so a changed identity reaches
 // existing sessions, and given to the first clone as well: jj creates the
@@ -106,19 +107,21 @@ func cloneTool(vcs proto.VCS) string {
 }
 
 // cloneWithIdentity clones url into workDir like CloneCommand (or
-// ForgeCloneCommand), with sp's identity as the clone's.
-func (m *Manager) cloneWithIdentity(ctx context.Context, sandbox string, sp RepoSpec, url, workDir string) error {
+// ForgeCloneCommand), with sp's identity as the clone's. env adds to the
+// exec environment (loginConfigEnv).
+func (m *Manager) cloneWithIdentity(ctx context.Context, sandbox string, sp RepoSpec, url, workDir string, env map[string]string) error {
 	args := []string{cloneTool(sp.VCS), url, workDir}
 	if sp.Forge != nil {
 		args = []string{"jj", url, workDir, ForgeRemoteSundae}
 	}
-	_, err := m.script(ctx, sandbox, gitIdentityCloneName, gitIdentityCloneScript, gitIdentityEnv(sp.GitIdentity), args...)
+	_, err := m.script(ctx, sandbox, gitIdentityCloneName, gitIdentityCloneScript, withEnv(env, gitIdentityEnv(sp.GitIdentity)), args...)
 	return err
 }
 
 // writeGitIdentity sets id in the repository config of the checkout in
-// workDir, if there is one.
-func (m *Manager) writeGitIdentity(ctx context.Context, sandbox, workDir string, id config.GitIdentity) error {
-	_, err := m.script(ctx, sandbox, gitIdentityName, gitIdentityScript, gitIdentityEnv(id), workDir)
+// workDir, if there is one. env adds to the exec environment
+// (loginConfigEnv).
+func (m *Manager) writeGitIdentity(ctx context.Context, sandbox, workDir string, id config.GitIdentity, env map[string]string) error {
+	_, err := m.script(ctx, sandbox, gitIdentityName, gitIdentityScript, withEnv(env, gitIdentityEnv(id)), workDir)
 	return err
 }

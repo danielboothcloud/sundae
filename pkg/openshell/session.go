@@ -572,6 +572,10 @@ func (m *Manager) prepare(ctx context.Context, opts StartOptions, create bool) (
 		return nil, err
 	}
 
+	// The checkout scripts write jj's per-repository config where the
+	// session's login shells read it.
+	cfgEnv := m.checkoutEnv(ctx, sandbox, len(sessionSpecs), progress)
+
 	for _, sp := range sessionSpecs {
 		repo := sp.Name
 		dir := repoDir(repo)
@@ -581,7 +585,7 @@ func (m *Manager) prepare(ctx context.Context, opts StartOptions, create bool) (
 		}
 		if !exists {
 			fmt.Fprintf(progress, "Cloning %s into %s...\n", repo, dir) //nolint:errcheck
-			if err := m.clone(ctx, sandbox, sp, dir); err != nil {
+			if err := m.clone(ctx, sandbox, sp, dir, cfgEnv); err != nil {
 				return nil, err
 			}
 			s.Cloned = append(s.Cloned, repo)
@@ -593,7 +597,7 @@ func (m *Manager) prepare(ctx context.Context, opts StartOptions, create bool) (
 			if !fetchOrigin {
 				fmt.Fprintf(progress, "Warning: no %s token in the session: jj git fetch in %s fetches sundae only, not origin\n", sp.Forge.Forge, dir) //nolint:errcheck
 			}
-			if err := m.setupForgeRemotes(ctx, sandbox, dir, repo, sp.Forge, fetchOrigin); err != nil {
+			if err := m.setupForgeRemotes(ctx, sandbox, dir, repo, sp.Forge, fetchOrigin, cfgEnv); err != nil {
 				m.logger.Warn("cannot set up the forge remotes", "sandbox", sandbox, "repo", repo, "err", err)
 				fmt.Fprintf(progress, "Warning: could not set up the sundae and origin remotes in %s: %v\n", dir, err) //nolint:errcheck
 			} else if sp.hasPrivatePaths() {
@@ -606,7 +610,7 @@ func (m *Manager) prepare(ctx context.Context, opts StartOptions, create bool) (
 		// checkouts. A failure leaves the session usable: it is
 		// reported, not fatal.
 		if sp.GitIdentity.IsSet() {
-			if err := m.writeGitIdentity(ctx, sandbox, dir, sp.GitIdentity); err != nil {
+			if err := m.writeGitIdentity(ctx, sandbox, dir, sp.GitIdentity, cfgEnv); err != nil {
 				m.logger.Warn("cannot set the git identity", "sandbox", sandbox, "repo", repo, "err", err)
 				fmt.Fprintf(progress, "Warning: could not set the git identity %s in %s; commits may use another identity: %v\n", sp.GitIdentity, dir, err) //nolint:errcheck
 			}
@@ -1109,8 +1113,9 @@ func (m *Manager) dirExists(ctx context.Context, sandbox, dir string) (bool, err
 }
 
 // clone clones sp into workDir; credentials come from the credential file,
-// never the URL or environment.
-func (m *Manager) clone(ctx context.Context, sandbox string, sp RepoSpec, workDir string) error {
+// never the URL or environment. env adds to the clone's exec environment
+// (loginConfigEnv).
+func (m *Manager) clone(ctx context.Context, sandbox string, sp RepoSpec, workDir string, env map[string]string) error {
 	if parent := path.Dir(workDir); parent != SandboxRoot {
 		if err := m.run(ctx, sandbox, []string{"mkdir", "-p", parent}); err != nil {
 			return err
@@ -1119,17 +1124,22 @@ func (m *Manager) clone(ctx context.Context, sandbox string, sp RepoSpec, workDi
 
 	url := m.repoURL(sp.Name)
 	if sp.GitIdentity.IsSet() {
-		return m.cloneWithIdentity(ctx, sandbox, sp, url, workDir)
+		return m.cloneWithIdentity(ctx, sandbox, sp, url, workDir, env)
 	}
 	if sp.Forge != nil {
-		return m.run(ctx, sandbox, ForgeCloneCommand(url, workDir))
+		return m.runEnv(ctx, sandbox, ForgeCloneCommand(url, workDir), env)
 	}
-	return m.run(ctx, sandbox, CloneCommand(sp.VCS, url, workDir))
+	return m.runEnv(ctx, sandbox, CloneCommand(sp.VCS, url, workDir), env)
 }
 
 func (m *Manager) run(ctx context.Context, sandbox string, command []string) error {
+	return m.runEnv(ctx, sandbox, command, nil)
+}
+
+// runEnv is run with env added to the exec environment.
+func (m *Manager) runEnv(ctx context.Context, sandbox string, command []string, env map[string]string) error {
 	res, err := m.client.Run(ctx, sandbox, command, ExecOptions{
-		Env:          map[string]string{"HOME": SandboxRoot},
+		Env:          withEnv(env, map[string]string{"HOME": SandboxRoot}),
 		WorkDir:      SandboxRoot,
 		NoLoginShell: true,
 	})

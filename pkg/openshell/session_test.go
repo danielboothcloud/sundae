@@ -196,6 +196,10 @@ type fakeExec struct {
 	// linksExit makes the shared links script fail; linksOut is its output.
 	linksExit int
 	linksOut  string
+	// loginXDG is the XDG_CONFIG_HOME of the sandbox's login shells;
+	// loginExit makes the login shell fail.
+	loginXDG  string
+	loginExit int
 }
 
 func newFakeExec() *fakeExec {
@@ -459,6 +463,12 @@ func (f *fakeExec) RunStdin(_ context.Context, _, sandbox string, command []stri
 			return ok(f.saveOut)
 		}
 		return ok("saved 0123456789abcdef\n")
+	case loginEnvName:
+		if f.loginExit != 0 {
+			return fail(f.loginExit, "sh: /etc/profile: boom")
+		}
+		// Login files may print text first.
+		return ok("Welcome\n\n" + loginEnvMarker + f.loginXDG + "\n")
 	case readReposName:
 		return ok(b.files[a[0]])
 	case writeReposName:
@@ -625,7 +635,7 @@ func TestStartNewSession(t *testing.T) {
 	}
 
 	// The bootstrap ran in order: credentials before the clone, then osewa.
-	want := []string{gitCredentialsName, osewaProbeName, osewaServerName, osewaEnrollName, osewaHostsName, osewaListName, osewaNewName}
+	want := []string{gitCredentialsName, loginEnvName, osewaProbeName, osewaServerName, osewaEnrollName, osewaHostsName, osewaListName, osewaNewName}
 	if got := h.exec.scripts(s.Sandbox); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("scripts = %v, want %v", got, want)
 	}

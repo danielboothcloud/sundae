@@ -1008,6 +1008,16 @@ author of the current working-copy commit as it is (`jj metaedit
 --update-author` changes it). Removing an identity from the config leaves the
 one already written in existing checkouts.
 
+jj keeps its per-repository config outside the checkout, under
+`$XDG_CONFIG_HOME/jj/repos/` (`~/.config/jj/repos/` without
+`XDG_CONFIG_HOME`). Sundae's setup commands run without a login shell, so
+on every start and attach Sundae first runs one login shell (`sh -l`), reads
+its `XDG_CONFIG_HOME`, and gives that value to the clone and to the commands
+that write the identity and the forge remotes' jj config. An image whose
+login files set `XDG_CONFIG_HOME` then gets the config where its shells read
+it. Nothing else is taken from the login shell. A login shell that fails is
+a warning, and Sundae writes to jj's default directory, as before.
+
 Both settings are server-wide, like the forge tokens: every user's sessions
 of a repository commit as the same identity. `name` and `email` are both
 required when the block is set; the email must look like `user@host`;

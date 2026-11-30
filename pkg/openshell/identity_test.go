@@ -70,8 +70,8 @@ func TestStartGitIdentity(t *testing.T) {
 			}
 
 			// Then the identity is set in the checkout, before osewa.
-			want := []string{gitCredentialsName, gitIdentityCloneName, gitIdentityName, osewaProbeName}
-			if got := h.exec.scripts(s.Sandbox); strings.Join(got[:4], ",") != strings.Join(want, ",") {
+			want := []string{gitCredentialsName, loginEnvName, gitIdentityCloneName, gitIdentityName, osewaProbeName}
+			if got := h.exec.scripts(s.Sandbox); strings.Join(got[:5], ",") != strings.Join(want, ",") {
 				t.Fatalf("scripts = %v, want %v first", got, want)
 			}
 			if got := h.exec.last(s.Sandbox, gitIdentityName).args(); strings.Join(got, " ") != "/sandbox/team/r" {

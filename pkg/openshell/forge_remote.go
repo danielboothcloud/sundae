@@ -57,13 +57,14 @@ func ForgeCloneCommand(url, dir string) []string {
 
 // setupForgeRemotes gives the checkout in dir its sundae and origin remotes
 // and jj config. NOTE: jj git fetch fails as a whole when one remote fails, so
-// origin is fetched only when the session has the forge's token.
-func (m *Manager) setupForgeRemotes(ctx context.Context, sandbox, dir, repo string, f *ForgeRemote, fetchOrigin bool) error {
+// origin is fetched only when the session has the forge's token. env adds
+// to the exec environment (loginConfigEnv).
+func (m *Manager) setupForgeRemotes(ctx context.Context, sandbox, dir, repo string, f *ForgeRemote, fetchOrigin bool, env map[string]string) error {
 	fetch := "0"
 	if fetchOrigin {
 		fetch = "1"
 	}
-	_, err := m.script(ctx, sandbox, forgeRemotesName, forgeRemotesScript, nil, dir, m.repoURL(repo), f.CloneURL, ForgeOriginPushURL, fetch)
+	_, err := m.script(ctx, sandbox, forgeRemotesName, forgeRemotesScript, env, dir, m.repoURL(repo), f.CloneURL, ForgeOriginPushURL, fetch)
 	return err
 }
 

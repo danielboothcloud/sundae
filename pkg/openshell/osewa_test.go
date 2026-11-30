@@ -30,6 +30,7 @@ var allScripts = map[string]string{
 	gitIdentityName:      gitIdentityScript,
 	gitIdentityCloneName: gitIdentityCloneScript,
 	forgeRemotesName:     forgeRemotesScript,
+	loginEnvName:         loginEnvScript,
 }
 
 func TestScriptsParse(t *testing.T) {
