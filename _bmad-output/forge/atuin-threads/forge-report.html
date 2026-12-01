@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forge report: Atuin Threads in Sundae</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; background: #fbf8f1; }
+  h1 { margin-bottom: 0.2rem; }
+  .sub { color: #666; margin-top: 0; }
+  .seal { float: right; margin: 0 0 1rem 1rem; }
+  h2 { border-bottom: 2px solid #b3261e; padding-bottom: 0.2rem; margin-top: 2rem; }
+  li { margin: 0.35rem 0; }
+  code { background: #eee6d6; padding: 0 0.25rem; border-radius: 3px; }
+  .risk li::marker { content: "⚠ "; }
+  .rej li::marker { content: "✗ "; }
+  .ok li::marker { content: "✓ "; }
+  .cast { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.7rem 1rem; flex: 1 1 240px; }
+</style>
+</head>
+<body>
+<svg class="seal" width="170" height="170" viewBox="0 0 170 170" aria-label="HARDENED seal">
+  <defs>
+    <radialGradient id="wax" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#e0574c"/>
+      <stop offset="100%" stop-color="#8e1b14"/>
+    </radialGradient>
+    <path id="ring" d="M85,85 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"/>
+  </defs>
+  <path d="M85 6 L98 18 L116 12 L122 30 L140 34 L138 52 L154 62 L144 78 L156 92 L140 104 L144 122 L126 126 L120 144 L102 140 L90 156 L76 144 L58 152 L50 134 L32 132 L34 114 L18 104 L28 88 L16 74 L32 62 L28 44 L46 40 L52 22 L70 26 Z" fill="url(#wax)"/>
+  <circle cx="85" cy="85" r="50" fill="none" stroke="#f6c9c3" stroke-width="2" opacity="0.7"/>
+  <text font-size="11" fill="#fde8e4" font-weight="700" letter-spacing="3"><textPath href="#ring">SUNDAE · ATUIN THREADS · FORGED ·</textPath></text>
+  <text x="85" y="91" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" letter-spacing="1">HARDENED</text>
+</svg>
+
+<h1>Atuin Threads in Sundae</h1>
+<p class="sub">Forge session · goal: clarify · outcome: <strong>HARDENED</strong></p>
+
+<p>Sundae can deploy an Atuin server. Agent threads become first-class items of each repository. You can resume or fork a thread from the Sundae repo page.</p>
+
+<h2>Locked decisions</h2>
+<ul class="ok">
+  <li>Optional: set <code>atuin.enabled: true</code> in the Helm chart. The chart deploys <code>atuin-server</code> with SQLite on a persistent volume.</li>
+  <li>Atuin is an internal part of Sundae. Setup is seamless, and the user does nothing.</li>
+  <li>Each Sundae user has one hidden Atuin account. Sundae creates and stores each key.</li>
+  <li>Sundae holds the keys and runs the <code>atuin</code> binary on its server to list threads.</li>
+  <li>Project scope is the Atuin <code>repo</code> scope. Each session uses the same path <code>/sandbox/&lt;forge&gt;/&lt;owner&gt;/&lt;repo&gt;</code>.</li>
+  <li>The sandbox image includes <code>atuin</code>. Sundae writes the config and key and starts the daemon at session start.</li>
+  <li>The repo page supports resume in the repo session, and resume or fork in a new session.</li>
+</ul>
+
+<h2>Rejected</h2>
+<ul class="rej">
+  <li>Client holds the key: every client needs Atuin installed.</li>
+  <li>A sandbox makes the list: the list is empty when no session runs.</li>
+  <li>One shared account: chats can contain secrets and private notes.</li>
+  <li>Decryption written in Go: Sundae must follow each change to the record format.</li>
+  <li>External Atuin server, or user setup in a profile: more work for the user.</li>
+</ul>
+
+<h2>Weak points that survived</h2>
+<ul class="risk">
+  <li>If an attacker gets into Sundae, the attacker can read the chats of all users.</li>
+  <li>Each user needs a local Atuin store on the Sundae server. Disk use and sync cost are not known.</li>
+  <li><code>atuin threads</code> possibly needs a daemon for its index, and possibly has no JSON output. Not verified.</li>
+  <li>Subagent threads in jj workspaces possibly do not match the <code>repo</code> scope.</li>
+  <li>Atuin removes secrets by pattern only.</li>
+</ul>
+
+<h2>Who tested the idea</h2>
+<div class="cast">
+  <div class="card">🧭 <strong>Forge facilitator</strong><br>Asked one question at a time. Checked each claim against the Atuin docs and the Sundae code.</div>
+  <div class="card">👤 <strong>BMad</strong> (user)<br>Corrected the repo-scope claim with the Atuin docs. Set the rule: seamless, minimal setup.</div>
+</div>
+<p class="sub">No named personas joined this session.</p>
+</body>
+</html>

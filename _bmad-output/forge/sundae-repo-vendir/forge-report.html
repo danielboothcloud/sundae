@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forge report: default .sundae repo with vendir</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; background: #f3f6fb; }
+  .sub { color: #666; margin-top: 0; }
+  .seal { float: right; margin: 0 0 1rem 1rem; }
+  h2 { border-bottom: 2px solid #1d4e89; padding-bottom: 0.2rem; margin-top: 2rem; }
+  li { margin: 0.35rem 0; }
+  code { background: #dfe7f2; padding: 0 0.25rem; border-radius: 3px; }
+  .ok li::marker { content: "✓ "; }
+  .rej li::marker { content: "✗ "; }
+  .risk li::marker { content: "⚠ "; }
+  .cast { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .card { background: #fff; border: 1px solid #ccd; border-radius: 8px; padding: 0.7rem 1rem; flex: 1 1 240px; }
+</style>
+</head>
+<body>
+<svg class="seal" width="170" height="170" viewBox="0 0 170 170" aria-label="HARDENED seal">
+  <defs>
+    <radialGradient id="wax" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#4d82c4"/>
+      <stop offset="100%" stop-color="#14325a"/>
+    </radialGradient>
+    <path id="ring" d="M85,85 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"/>
+  </defs>
+  <path d="M85 6 L98 18 L116 12 L122 30 L140 34 L138 52 L154 62 L144 78 L156 92 L140 104 L144 122 L126 126 L120 144 L102 140 L90 156 L76 144 L58 152 L50 134 L32 132 L34 114 L18 104 L28 88 L16 74 L32 62 L28 44 L46 40 L52 22 L70 26 Z" fill="url(#wax)"/>
+  <circle cx="85" cy="85" r="50" fill="none" stroke="#c9dbf2" stroke-width="2" opacity="0.7"/>
+  <text font-size="11" fill="#e6eefa" font-weight="700" letter-spacing="3"><textPath href="#ring">SUNDAE · .SUNDAE + VENDIR · FORGED ·</textPath></text>
+  <text x="85" y="91" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" letter-spacing="1">HARDENED</text>
+</svg>
+
+<h1>Default <code>.sundae</code> repo with vendir</h1>
+<p class="sub">Forge session · goal: clarify · outcome: <strong>HARDENED</strong></p>
+
+<p>Sundae creates a <code>.sundae</code> repository by default. It configures the About tab and holds a default <code>vendir.yml</code>. Each project gets a copy, and you add skills, BMAD and other files without source control.</p>
+
+<h2>Locked decisions</h2>
+<ul class="ok">
+  <li>Rule: keep it simple first. No automatic sync, no merge, no Sundae sync command.</li>
+  <li><code>.sundae</code> exists by default, only on Sundae. It holds <code>README.md</code> and the default <code>vendir.yml</code>.</li>
+  <li>Sundae copies the default <code>vendir.yml</code> into a repo only if the repo has none. It never overwrites one.</li>
+  <li>A repo <code>vendir.yml</code> replaces the default completely.</li>
+  <li><code>vendir.yml</code> and <code>vendir.lock.yml</code> are private paths: saved on Sundae, never sent to the forge.</li>
+  <li>You run <code>vendir sync</code> yourself. The sandbox image includes <code>vendir</code>.</li>
+  <li>Sundae adds each vendored path to <code>.git/info/exclude</code>. It does not save the vendored files.</li>
+</ul>
+
+<h2>Rejected</h2>
+<ul class="rej">
+  <li>Automatic sync at session start: it can overwrite your edits.</li>
+  <li>Merge by path: too complex for a first version.</li>
+  <li>A Sundae sync command that asks first: more work to build.</li>
+  <li>Vendored directories as private paths: more space in <code>refs/sundae/private</code>.</li>
+  <li>vendir on the Sundae server with a cache: Sundae must manage the cache.</li>
+</ul>
+
+<h2>Weak points that survived</h2>
+<ul class="risk">
+  <li><code>vendir sync</code> replaces each listed directory. Local edits there are lost.</li>
+  <li>Edits in vendored directories do not move to a new session.</li>
+  <li>A path that the forge already tracks is not protected by exclusion.</li>
+  <li>When Sundae updates <code>.git/info/exclude</code> after you edit <code>vendir.yml</code> is not decided.</li>
+  <li>Overlap between vendored paths and private paths (for example <code>_bmad/</code>) is not decided.</li>
+  <li>Some servers already have a <code>.sundae</code> repository. Sundae must not overwrite it.</li>
+</ul>
+
+<h2>Who tested the idea</h2>
+<div class="cast">
+  <div class="card">🧭 <strong>Forge facilitator</strong><br>Asked one question at a time. Checked each claim against the Sundae code and the vendir docs.</div>
+  <div class="card">👤 <strong>BMad</strong> (user)<br>Removed the automatic sync. Set the rule: nothing is overwritten unless you ask, and keep it simple first.</div>
+</div>
+<p class="sub">No named personas joined this session.</p>
+</body>
+</html>
