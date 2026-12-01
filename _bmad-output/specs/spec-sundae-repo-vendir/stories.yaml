@@ -1,0 +1,44 @@
+- id: "1"
+  title: Private paths in repositories without a forge link
+  description: >-
+    Make private paths work for every repository, and always add vendir.yml and
+    vendir.lock.yml to the effective list (SPEC CAP-3 and its constraints).
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Start from pkg/forge/private.go (PrivatePathsOf, SetPrivatePaths,
+    linkedForge), pkg/sessionctl/sessionctl.go (RepoSpec), and
+    pkg/ssh/cmd/private_paths.go:43. The forward guard must still refuse a
+    forwarded commit that adds vendir.yml or vendir.lock.yml.
+- id: "2"
+  title: vendir in the sandbox image
+  description: >-
+    Install vendir 0.47.0 in the default sandbox image, so that users can run
+    vendir sync in a session (SPEC CAP-4).
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Image: deploy/sandbox/Containerfile. Pin the version and verify the
+    checksum, as the file does for its other downloads.
+- id: "3"
+  title: Default .sundae repository
+  description: >-
+    Create the .sundae repository on Sundae when it does not exist, with
+    README.md for the About tab and a minimal default vendir.yml (SPEC CAP-1).
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Never change an existing .sundae repository. Never link .sundae to a
+    forge. The default vendir.yml must show ignorePaths (see brownfield.md).
+- id: "4"
+  title: vendir.yml copy and exclude update at session start
+  description: >-
+    At session start, copy the default vendir.yml into a repository that has
+    none; at start and attach, add each vendored path to .git/info/exclude
+    (SPEC CAP-2 and CAP-5).
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Run after the private restore in pkg/openshell/session.go. Never overwrite
+    an existing vendir.yml. Warn when a vendored path overlaps a private path
+    or is tracked by the repository.

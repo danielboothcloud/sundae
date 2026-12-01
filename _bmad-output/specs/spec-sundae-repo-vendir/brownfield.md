@@ -23,6 +23,13 @@
 - `contents[].lazy: true` skips a fetch when the config did not change.
 - vendir is written in Go (Apache 2.0): <https://github.com/carvel-dev/vendir>. Spec: <https://carvel.dev/vendir/docs/develop/vendir-spec/>.
 
+## Spike result (vendir 0.47.0)
+
+- With `ignorePaths: [custom/**]`, `_bmad/custom/config.toml` stayed after a sync to a new source version.
+- An edited vendored file (`_bmad/core/a.txt`) was overwritten with the new source version.
+- A file removed from the source was deleted.
+- Without `ignorePaths`, the sync deleted `_bmad/custom/` and exited with code 0, with no warning.
+
 ## Example for this repository
 
 ```yaml

@@ -45,6 +45,7 @@ Pain. Projects need files in sessions that must not go into source control, for 
 - A vendored path and a private path must not overlap. On overlap, Sundae shows a warning and continues.
 - A vendored path that the repository tracks gets a warning only.
 - Changes to the default `vendir.yml` do not reach repositories that already have a copy.
+- Sundae pins vendir 0.47.0 in `mise.toml` and in the sandbox image.
 
 ## Non-goals
 
@@ -63,7 +64,3 @@ Pain. Projects need files in sessions that must not go into source control, for 
 
 - The operator chooses the default `vendir.yml` content. Sundae ships a minimal example that shows `ignorePaths`.
 - A path added to `vendir.yml` during a session stays tracked by jj until the next start or attach. The user accepts this for v1.
-
-## Open Questions
-
-- Spike: confirm that vendir `ignorePaths` keeps an edited file such as `_bmad/custom/config.toml` after `vendir sync`.
